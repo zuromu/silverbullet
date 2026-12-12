@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { expect, test } from "vitest";
 import { parse } from "../markdown_parser/parse_tree.ts";
 import { extendedMarkdownLanguage } from "../markdown_parser/parser.ts";
@@ -46,6 +47,18 @@ test("href hiding javascript: behind a control character is neutralized", () => 
   const html = render(`<a href="java\tscript:alert(1)">click</a>`);
   expect(html).not.toContain("href=");
   expect(html).toContain("click");
+});
+
+test("data: image sources survive Markdown rendering as img src", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  const html = render(`![logo](${png})`);
+  expect(html).toContain(`src="${png}"`);
+});
+
+test("data: image URLs are still dropped outside img src", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  expect(render(`[logo](${png})`)).not.toContain("href=");
+  expect(render(`<div src="${png}"></div>`)).not.toContain("src=");
 });
 
 test("application links survive Markdown rendering", () => {

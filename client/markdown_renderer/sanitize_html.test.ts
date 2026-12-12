@@ -98,6 +98,40 @@ test("custom protocols are allowed only in clickable links", () => {
   }
 });
 
+test("keeps data: image sources on img", () => {
+  for (const url of [
+    "data:image/png;base64,iVBORw0KGgo=",
+    "data:image/jpeg;base64,/9j/4AAQ",
+    "data:image/gif;base64,R0lGOD",
+    "data:image/webp;base64,UklGR",
+  ]) {
+    expect(sanitizeTag({ name: "img", attrs: { src: url }, body: [] })).toEqual(
+      {
+        name: "img",
+        body: [],
+        attrs: { src: url },
+      },
+    );
+  }
+});
+
+test("still drops non-image data: URLs and data: images outside img src", () => {
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  for (const [name, attr, url] of [
+    ["img", "src", "data:text/html,<script>alert(1)</script>"],
+    ["img", "src", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="],
+    ["a", "href", png],
+    ["div", "src", png],
+    ["link", "href", png],
+  ]) {
+    expect(sanitizeTag({ name, attrs: { [attr]: url }, body: [] })).toEqual({
+      name,
+      body: [],
+      attrs: {},
+    });
+  }
+});
+
 test("clickable links reject browser and executable protocols", () => {
   for (const url of [
     "javascript:alert(1)",

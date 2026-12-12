@@ -33,9 +33,30 @@ const BROWSER_SCHEMES = new Set([
   "view-source",
 ]);
 
-export function isSafeUrl(url: string, allowApplicationLinks = false): boolean {
+// Raster image data: URLs are only allowed as an <img> source. SVG stays
+// blocked: an SVG document can carry script, and the sanitized tree may be
+// rendered outside an <img>.
+const DATA_IMAGE_URL = /^data:image\/(?!svg\+xml)[a-z0-9.+-]+[;,]/;
+
+const stripControlChars = (url: string) =>
   // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — strip the control chars (0x00-0x1F) that browsers remove from URLs before scheme resolution, so obfuscated `java\tscript:` etc. cannot slip past the scheme check.
-  const stripped = url.replace(/[\t\n\r\x00-\x1f]/g, "");
+  url.replace(/[\t\n\r\x00-\x1f]/g, "");
+
+function isSafeAttributeUrl(
+  tagName: string,
+  attr: string,
+  value: string,
+): boolean {
+  if (tagName === "img" && attr === "src") {
+    if (DATA_IMAGE_URL.test(stripControlChars(value))) {
+      return true;
+    }
+  }
+  return isSafeUrl(value, tagName === "a" && attr === "href");
+}
+
+export function isSafeUrl(url: string, allowApplicationLinks = false): boolean {
+  const stripped = stripControlChars(url);
   const m = /^\s*([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(stripped);
   if (!m) {
     return true; // no scheme → relative/anchor/local
@@ -69,7 +90,7 @@ export function sanitizeTag(tag: Tag): Tag {
       if (
         URL_ATTRS.has(k) &&
         typeof value === "string" &&
-        !isSafeUrl(value, tag.name.toLowerCase() === "a" && k === "href")
+        !isSafeAttributeUrl(tag.name.toLowerCase(), k, value)
       ) {
         continue; // unsafe URL scheme
       }
