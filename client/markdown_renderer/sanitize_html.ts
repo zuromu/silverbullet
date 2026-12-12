@@ -52,6 +52,17 @@ export function isSafeUrl(url: string, allowApplicationLinks = false): boolean {
   );
 }
 
+/**
+ * Inline `data:image/...` payloads are safe in an `<img src>`: the browser
+ * decodes them as an image and never runs scripts from them. Other data:
+ * payloads (text/html, svg loaded as a document, ...) stay blocked.
+ */
+function isSafeImageDataUrl(url: string): boolean {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: see isSafeUrl
+  const stripped = url.replace(/[\t\n\r\x00-\x1f]/g, "");
+  return /^data:image\/[a-z0-9.+-]+[;,]/i.test(stripped);
+}
+
 export function sanitizeTag(tag: Tag): Tag {
   if (typeof tag === "string") {
     return tag;
@@ -69,7 +80,12 @@ export function sanitizeTag(tag: Tag): Tag {
       if (
         URL_ATTRS.has(k) &&
         typeof value === "string" &&
-        !isSafeUrl(value, tag.name.toLowerCase() === "a" && k === "href")
+        !isSafeUrl(value, tag.name.toLowerCase() === "a" && k === "href") &&
+        !(
+          tag.name.toLowerCase() === "img" &&
+          k === "src" &&
+          isSafeImageDataUrl(value)
+        )
       ) {
         continue; // unsafe URL scheme
       }

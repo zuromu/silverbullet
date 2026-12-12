@@ -94,6 +94,19 @@ test("live PDF transclusions preserve their object element", () => {
   }
 });
 
+test("markdown images with data URLs keep their inline source", () => {
+  vi.stubGlobal("document", mediaTestDocument());
+  try {
+    const url = "data:image/png;base64,iVBORw0KGgo=";
+    const html = renderMarkdownToHtml(
+      parse(extendedMarkdownLanguage, `![Logo](${url})`),
+    );
+    expect(html).toContain(`<IMG src="${url}"`);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 const sampleMarkdown = `---
 name: Sup
 ---

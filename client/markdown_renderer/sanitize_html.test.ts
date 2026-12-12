@@ -119,3 +119,24 @@ test("clickable links reject browser and executable protocols", () => {
     });
   }
 });
+
+test("keeps inline image data URLs in img src", () => {
+  const src = "data:image/png;base64,iVBORw0KGgo=";
+  expect(
+    sanitizeTag({ name: "img", attrs: { src, alt: "logo" }, body: [] }),
+  ).toEqual({ name: "img", attrs: { src, alt: "logo" }, body: [] });
+});
+
+test("still drops non-image data URLs and image data URLs outside img src", () => {
+  for (const [name, attr, url] of [
+    ["img", "src", "data:text/html,<script>alert(1)</script>"],
+    ["a", "href", "data:image/png;base64,AAAA"],
+    ["form", "action", "data:image/png;base64,AAAA"],
+  ] as const) {
+    expect(sanitizeTag({ name, attrs: { [attr]: url }, body: [] })).toEqual({
+      name,
+      body: [],
+      attrs: {},
+    });
+  }
+});

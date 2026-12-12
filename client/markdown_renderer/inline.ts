@@ -266,6 +266,11 @@ export function getMimeTypeFromUrl(
   url: string,
   allowExternal: boolean,
 ): string | null {
+  // Data URLs carry their MIME type themselves, e.g. data:image/png;base64,...
+  if (allowExternal && /^data:/i.test(url)) {
+    const match = /^data:([^;,]+)/i.exec(url);
+    return match ? match[1].toLowerCase() : null;
+  }
   if (!isLocalURL(url) && allowExternal) {
     const extension = URL.parse(url)?.pathname.split(".").pop();
     if (extension) {
