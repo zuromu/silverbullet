@@ -452,6 +452,13 @@ test("Markdown inside block HTML td is rendered", () => {
   );
 });
 
+test("Whitespace in block HTML stays whitespace", () => {
+  const html =
+    "<table>\n  <tr>\n    <td>foo</td>\n    <td>bar</td>\n  </tr>\n</table>";
+  const tree = parse(extendedMarkdownLanguage, html);
+  expect(renderMarkdownToHtml(tree, { failOnUnknown: true })).toBe(html);
+});
+
 test("Nested block HTML tables", () => {
   const tree = parse(
     extendedMarkdownLanguage,

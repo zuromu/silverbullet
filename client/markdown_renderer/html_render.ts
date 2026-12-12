@@ -26,17 +26,28 @@ export type Tag =
     }
   | string;
 
+/**
+ * Escapes markup characters in a run of text without the markdown
+ * whitespace handling: newlines and repeated spaces stay as they are,
+ * which is what raw HTML content expects.
+ */
+export function htmlEscapeText(s: string): string {
+  if (typeof s !== "string") {
+    return s;
+  }
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 export function htmlEscape(s: string): string {
   if (typeof s !== "string") {
     return s;
   }
 
-  s = s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/\n/g, "<br/>");
+  s = htmlEscapeText(s).replace(/\n/g, "<br/>");
 
   let oldS = s;
   do {

@@ -23,7 +23,13 @@ import * as TagConstants from "../../plugs/index/constants.ts";
 import { parseHtmlTag } from "../codemirror/syntax/html_element.ts";
 import { iconSvg } from "../../plug-api/ui/icons/registry.ts";
 import { pageByPath } from "../lib/page_meta.ts";
-import { Fragment, RawHtml, renderHtml, type Tag } from "./html_render.ts";
+import {
+  Fragment,
+  htmlEscapeText,
+  RawHtml,
+  renderHtml,
+  type Tag,
+} from "./html_render.ts";
 import { CustomSyntaxRenderedHtmlType, createMediaElement } from "./inline.ts";
 import { attributeTag, wikiLinkTag } from "./inline_tags.ts";
 import { justifiedTableRender } from "./justified_tables.ts";
@@ -800,6 +806,16 @@ function renderHtmlBlock(
         break;
       }
       default: {
+        // Text between tags is raw HTML content: keep its whitespace
+        // instead of turning newlines into <br/> and runs of spaces into
+        // &nbsp;, which would show up as visible layout in the page.
+        if (child.type === undefined && typeof child.text === "string") {
+          currentBody().push({
+            name: RawHtml,
+            body: [htmlEscapeText(child.text)],
+          });
+          break;
+        }
         const rendered = posPreservingRender(child, options);
         if (rendered !== null) {
           currentBody().push(rendered);
