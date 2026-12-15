@@ -119,3 +119,25 @@ test("clickable links reject browser and executable protocols", () => {
     });
   }
 });
+
+test("keeps an image data URL on an img and drops every other data URL", () => {
+  const tag = (url: string, attr = "src", name = "img"): Tag =>
+    sanitizeTag({ name, attrs: { [attr]: url }, body: [] });
+  const png = "data:image/png;base64,iVBORw0KGgo=";
+  expect(tag(png)).toEqual({ name: "img", body: [], attrs: { src: png } });
+  const svg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>";
+  expect(tag(svg)).toEqual({ name: "img", body: [], attrs: { src: svg } });
+  for (const url of [
+    "data:text/html,<b>x</b>",
+    "data:application/pdf;base64,JVBERi0=",
+  ]) {
+    expect(tag(url)).toEqual({ name: "img", body: [], attrs: {} });
+  }
+  // Only an img's src: no other element or attribute gets the allowance.
+  expect(tag(png, "src", "frame")).toEqual({
+    name: "frame",
+    body: [],
+    attrs: {},
+  });
+  expect(tag(png, "href", "a")).toEqual({ name: "a", body: [], attrs: {} });
+});

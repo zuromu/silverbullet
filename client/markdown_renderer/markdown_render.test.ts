@@ -79,6 +79,22 @@ test.each([
   },
 );
 
+test("a markdown image with an image data URL renders as an img", async () => {
+  vi.stubGlobal("document", mediaTestDocument());
+  try {
+    const url = "data:image/png;base64,iVBORw0KGgo=";
+    const tree = parse(extendedMarkdownLanguage, `![Pixel](${url})`);
+    const expanded = await expandMarkdown(stubSpace, "test", tree, stubSle, {
+      ...defaultExpandOpts,
+      expandTransclusions: true,
+    });
+    const html = renderMarkdownToHtml(expanded, { failOnUnknown: true });
+    expect(html).toContain(`src="${url}"`);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test("live PDF transclusions preserve their object element", () => {
   vi.stubGlobal("document", mediaTestDocument());
   try {

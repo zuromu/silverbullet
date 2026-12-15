@@ -260,6 +260,15 @@ export type OffsetText = {
 };
 
 /**
+ * The media type of an image `data:` URL (`data:image/png;base64,...`), as
+ * `<img>` can show it, or null for any other data URL (`text/html`, ...).
+ */
+function imageDataUrlMimeType(url: string): string | null {
+  const mime = /^data:(image\/[a-z0-9.+-]+)[;,]/i.exec(url)?.[1];
+  return mime ? mime.toLowerCase() : null;
+}
+
+/**
  * Determine the MIME type for a transclusion URL.
  */
 export function getMimeTypeFromUrl(
@@ -267,6 +276,10 @@ export function getMimeTypeFromUrl(
   allowExternal: boolean,
 ): string | null {
   if (!isLocalURL(url) && allowExternal) {
+    const dataMime = imageDataUrlMimeType(url);
+    if (dataMime) {
+      return dataMime;
+    }
     const extension = URL.parse(url)?.pathname.split(".").pop();
     if (extension) {
       return getMediaMimeType(extension);

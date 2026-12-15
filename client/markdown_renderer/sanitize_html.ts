@@ -33,6 +33,19 @@ const BROWSER_SCHEMES = new Set([
   "view-source",
 ]);
 
+// An image data URL (`data:image/png;base64,…`). In an <img> the browser
+// decodes it as an image and never runs script from it, even for SVG (unlike
+// data: on a frame or object), which is why it is the one data: URL allowed.
+const IMAGE_DATA_URL = /^data:image\/[a-z0-9.+-]+[;,]/i;
+
+function isInertImageDataUrl(
+  tagName: string,
+  attr: string,
+  value: string,
+): boolean {
+  return tagName === "img" && attr === "src" && IMAGE_DATA_URL.test(value);
+}
+
 export function isSafeUrl(url: string, allowApplicationLinks = false): boolean {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — strip the control chars (0x00-0x1F) that browsers remove from URLs before scheme resolution, so obfuscated `java\tscript:` etc. cannot slip past the scheme check.
   const stripped = url.replace(/[\t\n\r\x00-\x1f]/g, "");
@@ -69,7 +82,8 @@ export function sanitizeTag(tag: Tag): Tag {
       if (
         URL_ATTRS.has(k) &&
         typeof value === "string" &&
-        !isSafeUrl(value, tag.name.toLowerCase() === "a" && k === "href")
+        !isSafeUrl(value, tag.name.toLowerCase() === "a" && k === "href") &&
+        !isInertImageDataUrl(tag.name.toLowerCase(), k, value)
       ) {
         continue; // unsafe URL scheme
       }
