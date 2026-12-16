@@ -123,10 +123,28 @@ export type FontValue =
   /** Nothing that can go into a stylesheet. */
   | { type: "unsafe" };
 
+/** CSS's generic families: always available, so they need no fallback. */
+const GENERIC_FAMILIES = new Set([
+  "serif",
+  "sans-serif",
+  "monospace",
+  "cursive",
+  "fantasy",
+  "system-ui",
+  "ui-serif",
+  "ui-sans-serif",
+  "ui-monospace",
+  "ui-rounded",
+  "math",
+  "emoji",
+  "fangsong",
+]);
+
 /**
  * A key wins over a stack. A bare word is a key, never a family name: a
  * single family without a fallback is far more likely an uninstalled font
- * library's key than a font the system has.
+ * library's key than a font the system has. A generic family is the
+ * exception: it is a complete font-family on its own.
  */
 export function parseFontValue(
   value: string,
@@ -135,7 +153,9 @@ export function parseFontValue(
   const entry = usableEntry(available, value);
   if (entry) return { type: "font", entry };
   if (!isSafeFontValue(value)) return { type: "unsafe" };
-  if (/[\s,'"]/.test(value)) return { type: "stack", stack: value };
+  if (/[\s,'"]/.test(value) || GENERIC_FAMILIES.has(value.toLowerCase())) {
+    return { type: "stack", stack: value };
+  }
   return { type: "unknown" };
 }
 

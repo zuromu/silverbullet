@@ -209,6 +209,17 @@ test("a font value is a font, a CSS stack, an unknown name, or unsafe", () => {
   });
 });
 
+test("a generic CSS family is used as written, not read as a font key", () => {
+  // A generic family is always available, so it needs no fallback (silverbulletmd/silverbullet#2397)
+  for (const family of ["sans-serif", "serif", "monospace", "system-ui"]) {
+    expect(parseFontValue(family, available), family).toEqual({
+      type: "stack",
+      stack: family,
+    });
+    expect(resolveFamily([family], available), family).toBe(family);
+  }
+});
+
 test("a fallback font's own files load when the slot falls back to it", () => {
   const lora: FontEntry = {
     name: "Lora",
