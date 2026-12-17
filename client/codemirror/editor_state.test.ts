@@ -225,6 +225,41 @@ test("text quote key handling stays literal while page mode retains smart quotes
   expect(pageResult.state.doc.toString()).toBe("word “");
 });
 
+test("page mode keeps the default cursor and history key bindings", () => {
+  const client = clientStub();
+  const pageState = createEditorState(
+    client,
+    {
+      kind: "page",
+      pageName: "Example",
+    },
+    "word ",
+    false,
+    EditorSelection.single(5),
+  );
+  const keys = new Set(
+    pageState
+      .facet(keymap)
+      .flat()
+      .flatMap((binding) => [binding.key, binding.mac])
+      .filter((key): key is string => typeof key === "string"),
+  );
+  // Cursor movement, selection, select-all and undo come from the default and
+  // history keymaps, as they do in text-document mode. Without them the page
+  // editor only handles Enter and Backspace, so Home, End, Ctrl/Alt+arrows,
+  // Shift+arrows and undo do nothing.
+  for (const key of [
+    "Home",
+    "End",
+    "ArrowLeft",
+    "Mod-ArrowLeft",
+    "Mod-a",
+    "Mod-z",
+  ]) {
+    expect(keys, key).toContain(key);
+  }
+});
+
 test.each(["MediaViewer", "SpecialEditor"])(
   "inactive %s state runs global and matching editor commands only",
   async (editorName) => {

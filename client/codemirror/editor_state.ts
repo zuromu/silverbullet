@@ -627,6 +627,8 @@ export function createRegularKeyBindings(
     return keymap.of([
       ...createSmartQuoteKeyBindings(client),
       ...closeBracketsKeymap,
+      ...defaultKeymap,
+      ...historyKeymap,
       ...(client.ui.viewState.uiOptions.vimMode
         ? [
             // Workaround for https://github.com/replit/codemirror-vim/issues/182;
