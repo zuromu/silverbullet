@@ -43,7 +43,9 @@ class CheckboxWidget extends WidgetType {
       e.stopPropagation();
       e.preventDefault();
     });
-    checkbox.addEventListener("mouseup", (e) => {
+    // The whole box shows a pointer cursor, so listen on the box rather than
+    // only the <input>: a click next to the checkbox should toggle it too.
+    wrap.addEventListener("mouseup", (e) => {
       e.stopPropagation();
       // Resolve at click time: edits may have moved the decoration.
       let pos = this.fallbackPos;
@@ -59,10 +61,10 @@ class CheckboxWidget extends WidgetType {
       this.clickCallback(pos);
     });
     let touchCount = 0;
-    checkbox.addEventListener("touchmove", () => {
+    wrap.addEventListener("touchmove", () => {
       touchCount++;
     });
-    checkbox.addEventListener("touchend", (e) => {
+    wrap.addEventListener("touchend", (e) => {
       if (touchCount === 0) {
         e.stopPropagation();
         e.preventDefault();
