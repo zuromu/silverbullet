@@ -62,6 +62,33 @@ function keyBindingForQuote(
       if (isInsideLuaDirective(line.text, cursorPos - line.from)) {
         return false;
       }
+      // Same for unclosed inline code: an odd number of backticks before the
+      // cursor means the closing backtick has not been typed yet
+      if ((textBefore.match(/`/g)?.length ?? 0) % 2 === 1) {
+        return false;
+      }
+      // Same for an unclosed [[wiki link]]
+      if (textBefore.lastIndexOf("[[") > textBefore.lastIndexOf("]]")) {
+        return false;
+      }
+      // Same for an unclosed link destination or title: `](` with parens left open
+      const linkStart = textBefore.lastIndexOf("](");
+      if (linkStart >= 0) {
+        let depth = 0;
+        for (let i = linkStart + 1; i < textBefore.length; i++) {
+          if (textBefore[i] === "(") {
+            depth++;
+          } else if (textBefore[i] === ")") {
+            depth--;
+            if (depth === 0) {
+              break;
+            }
+          }
+        }
+        if (depth > 0) {
+          return false;
+        }
+      }
 
       const changes = target.state.changeByRange((range) => {
         if (!range.empty) {
