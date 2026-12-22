@@ -63,6 +63,23 @@ do
     assertError(function() table.remove(t, #t + 2) end)
 end
 
+-- table.remove accepts the Lua 5.4 bounds: #t + 1 and the default on an empty table
+do
+    local empty = {}
+    assertEqual(table.remove(empty), nil)
+    assertEqual(table.remove(empty, 1), nil)
+    assertError(function() table.remove(empty, 2) end)
+
+    -- removing #t + 1 returns nil and leaves the table alone
+    local t = { 1, 2, 3 }
+    assertEqual(table.remove(t, 4), nil)
+    assertEqual(t, { 1, 2, 3 })
+
+    local one = { 1 }
+    assertEqual(table.remove(one, 2), nil)
+    assertEqual(one, { 1 })
+end
+
 -- nil and NaN keys are forbidden on write
 do
     -- nil key at assignment

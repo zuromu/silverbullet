@@ -158,7 +158,9 @@ function* removeBody(
   if (isPromise(n)) n = yield n;
   const p = pos ?? (n as number);
 
-  if (p < 1 || p > (n as number)) {
+  // As in Lua 5.4, the default position on an empty table and #t + 1 are
+  // allowed (they return nil); only positions further out of range error.
+  if (p !== (n as number) && (p < 1 || p > (n as number) + 1)) {
     throw new LuaRuntimeError("position out of bounds", sf);
   }
 
@@ -172,8 +174,10 @@ function* removeBody(
     const set = luaSet(tbl, k, next, sf);
     if (isPromise(set)) yield set;
   }
-  const set = luaSet(tbl, n, null, sf);
-  if (isPromise(set)) yield set;
+  if (p <= (n as number)) {
+    const set = luaSet(tbl, n, null, sf);
+    if (isPromise(set)) yield set;
+  }
 
   return v;
 }
@@ -454,8 +458,12 @@ export const tableApi = new LuaTable({
         if (Array.isArray(tbl)) {
           const n = tbl.length;
           const p = pos ?? n;
-          if (p < 1 || p > n) {
+          // Same Lua 5.4 bounds as removeBody: #t + 1 removes nothing.
+          if (p !== n && (p < 1 || p > n + 1)) {
             throw new LuaRuntimeError("position out of bounds", sf);
+          }
+          if (p < 1 || p > n) {
+            return undefined;
           }
           const idx = p - 1;
           const v = tbl[idx];
