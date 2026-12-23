@@ -117,7 +117,6 @@ export class LinkWidget extends WidgetType {
   override eq(other: WidgetType): boolean {
     return (
       other instanceof LinkWidget &&
-      this.options.from === other.options.from &&
       this.options.text === other.options.text &&
       this.options.icon === other.options.icon &&
       this.options.href === other.options.href &&

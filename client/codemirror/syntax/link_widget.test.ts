@@ -31,6 +31,30 @@ test("a link with empty text renders no text", () => {
   expect(w.toDOM().textContent).toBe("");
 });
 
+test("a link widget stays equal when only its position moves", () => {
+  const make = (from: number) =>
+    new LinkWidget({
+      text: "Library",
+      title: "Library",
+      cssClass: "sb-wiki-link",
+      from,
+      callback: () => {},
+    });
+  expect(make(0).eq(make(12))).toBe(true);
+});
+
+test("a link widget that draws something else is not equal", () => {
+  const make = (text: string) =>
+    new LinkWidget({
+      text,
+      title: text,
+      cssClass: "sb-wiki-link",
+      from: 0,
+      callback: () => {},
+    });
+  expect(make("Library").eq(make("Other"))).toBe(false);
+});
+
 test("Alt press reveals source without navigating if Alt is released before the click", () => {
   const widget = new LinkWidget({
     text: "Library",

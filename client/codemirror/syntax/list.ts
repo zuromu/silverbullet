@@ -58,4 +58,10 @@ class ListBulletWidget extends WidgetType {
     listBullet.className = "cm-list-bullet";
     return listBullet;
   }
+
+  // Every bullet draws the same glyph, so CodeMirror can keep the DOM of an
+  // unchanged one when the decorations are rebuilt elsewhere in the document.
+  override eq(other: WidgetType): boolean {
+    return other instanceof ListBulletWidget;
+  }
 }

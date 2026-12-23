@@ -94,6 +94,16 @@ export class CheckboxWidget extends WidgetType {
     });
     return wrap;
   }
+
+  // Only what the checkbox draws decides whether its DOM can be reused. The
+  // position is resolved at click time, so it must not be compared here.
+  override eq(other: WidgetType): boolean {
+    return (
+      other instanceof CheckboxWidget &&
+      this.checked === other.checked &&
+      this.disabled === other.disabled
+    );
+  }
 }
 
 /**
@@ -143,8 +153,10 @@ class TaskDropdownWidget extends WidgetType {
     return span;
   }
 
-  eq(other: TaskDropdownWidget): boolean {
-    return this.stateFrom === other.stateFrom && this.stateTo === other.stateTo;
+  // The widget draws only the caret: the state text is a separate mark and the
+  // click resolves its position from the DOM, so positions are not compared.
+  override eq(other: WidgetType): boolean {
+    return other instanceof TaskDropdownWidget;
   }
 }
 
