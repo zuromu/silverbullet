@@ -664,11 +664,14 @@ export abstract class ExpressionEmitter {
     if (lead === e.fields.length) return init;
     const t = this.temp(fs);
     const parts: string[] = [`${t}=${init}`];
-    // Array indices are static until a call/`...` field spreads (the
-    // interpreter spreads multi-results from *any* position).
+    // Array indices are static until a call/`...` field spreads. Only the
+    // last positional field may expand to multiple values.
     let staticIdx = lead + 1;
     let dyn: string | undefined;
-    for (const f of e.fields.slice(lead)) {
+    const tailFields = e.fields.slice(lead);
+    for (let i = 0; i < tailFields.length; i++) {
+      const f = tailFields[i];
+      const isLast = i === tailFields.length - 1;
       switch (f.type) {
         case "PropField":
           // A new table has no metatable and the key is a string: the
@@ -683,7 +686,7 @@ export abstract class ExpressionEmitter {
           );
           break;
         case "ExpressionField":
-          if (isMultiCapable(f.value)) {
+          if (isLast && isMultiCapable(f.value)) {
             if (!dyn) {
               dyn = this.temp(fs);
               parts.push(`${dyn}=${staticIdx}`);
