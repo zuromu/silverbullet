@@ -1,4 +1,3 @@
-import { hashSHA256 } from "@silverbulletmd/silverbullet/lib/crypto";
 import { language } from "@codemirror/language";
 import {
   Compartment,
@@ -10,6 +9,7 @@ import {
   notFoundError,
   offlineError,
 } from "@silverbulletmd/silverbullet/constants";
+import { hashSHA256 } from "@silverbulletmd/silverbullet/lib/crypto";
 import type {
   DocumentMeta,
   PageMeta,
@@ -19,8 +19,8 @@ import type { Client } from "./client.ts";
 import type { EditorMode } from "./codemirror/editor_state.ts";
 import { loadLanguageFor } from "./languages.ts";
 import type { MediaCapabilities } from "./media.ts";
-import type { PageReconcileResult } from "./space.ts";
 import { MediaDocumentViewer } from "./media_document_viewer.ts";
+import type { PageReconcileResult } from "./space.ts";
 import { MediaTestElement, mediaTestDocument } from "./test_media_dom.ts";
 
 const editorStateSpies = vi.hoisted(() => ({
@@ -1613,7 +1613,7 @@ describe("ContentManager conflict-marker documents (regression)", () => {
     "",
   ].join("\n");
 
-  test("a marker document lands verbatim on an editor holding its own side of the conflict", async () => {
+  test("a marker document defers when the editor holds unsaved edits", async () => {
     let diskText = "Line1\nLine2 original\nLine3\n";
     let diskModified = "2026-01-01T00:00:00.000";
     const client = makeClientStub({
@@ -1640,7 +1640,11 @@ describe("ContentManager conflict-marker documents (regression)", () => {
     diskModified = "2026-01-01T00:00:05.000";
     await cm.reloadPageContent("sync");
 
-    expect(client.editorView.state.sliceDoc()).toBe(markerDoc);
+    // Deferred: the update is withheld to avoid losing the unsaved local edit,
+    // so the editor content remains unchanged.
+    expect(client.editorView.state.sliceDoc()).toBe(
+      "Line1\nLine2 changed by Tab1\nLine3\n",
+    );
   });
 });
 

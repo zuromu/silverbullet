@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { Text } from "@codemirror/state";
+import { describe, expect, it } from "vitest";
 import {
   computeExternalChanges,
   type ExternalMerge,
@@ -170,7 +170,7 @@ describe("computeExternalChanges", () => {
         ">>>>>>> SB sha256:cccccccc",
       ].join("\n");
 
-    it("applies the marker document verbatim when it embeds the buffer's own edit", () => {
+    it("defers when the disk has conflict markers that embed the buffer's own edit", () => {
       const base = "Line1\nLine2 original\nLine3\n";
       const current = "Line1\nLine2 changed by Tab1\nLine3\n";
       const disk =
@@ -182,10 +182,11 @@ describe("computeExternalChanges", () => {
         ) +
         "\nLine3\n";
       const cs = computeExternalChanges(base, disk, current);
-      expect(apply(current, cs)).toBe(disk);
+      expect(cs.deferred).toBe(true);
+      expect(apply(current, cs)).toBe(current);
     });
 
-    it("applies the marker document verbatim when local edits are unrelated", () => {
+    it("defers when the disk has conflict markers and local edits are unrelated", () => {
       const base = "Line1\nLine2 original\nLine3\n";
       const current = "LINE1\nLine2 changed by Tab1\nLine3\n";
       const disk =
@@ -197,7 +198,8 @@ describe("computeExternalChanges", () => {
         ) +
         "\nLine3\n";
       const cs = computeExternalChanges(base, disk, current);
-      expect(apply(current, cs)).toBe(disk);
+      expect(cs.deferred).toBe(true);
+      expect(apply(current, cs)).toBe(current);
     });
 
     it("stays a no-op when the marker document is already the base", () => {

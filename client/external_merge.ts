@@ -38,13 +38,11 @@ export function computeExternalChanges(
     return { changes: external, deferred: false };
   }
   if (!external.empty && hasConflictMarkers(disk)) {
-    return {
-      changes: ChangeSet.of(
-        diffAndPrepareChanges(current, disk),
-        current.length,
-      ),
-      deferred: false,
-    };
+    // When the disk text contains SilverBullet conflict markers and there are
+    // unsaved local edits (which is guaranteed here since `current === base` was
+    // already handled above), defer the update to avoid silently dropping local
+    // edits that would be lost when diffing against a disk with conflict markers.
+    return { changes: ChangeSet.empty(current.length), deferred: true };
   }
   const local = ChangeSet.of(diffAndPrepareChanges(base, current), base.length);
   if (
